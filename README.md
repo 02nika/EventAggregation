@@ -42,6 +42,7 @@ It simulates multiple clients producing events which are aggregated by a central
 
 ## Architecture diagram
 
+<img width="1065" height="411" alt="d drawio" src="https://github.com/user-attachments/assets/04e83ddc-a552-49bb-8e28-bdfd50c1378f" />
 
 
 ## Setup And Installation

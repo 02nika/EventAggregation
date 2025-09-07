@@ -1,0 +1,125 @@
+﻿version: '3.9'
+
+networks:
+  my_network:
+    driver: bridge
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    restart: always
+    networks:
+      - my_network
+
+  redis:
+    image: redis:latest
+    container_name: aggregate-client
+    ports:
+      - "6379:6379"
+    restart: always
+    networks:
+      - my_network
+
+  mongo:
+    image: mongo:7
+    container_name: event_aggregation
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
+    ports:
+      - "27017:27017"
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - my_network
+
+  duman.db:
+    image: postgres:16
+    container_name: duman_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: DumanDb
+    ports:
+      - "5460:5432"
+    volumes:
+      - db1_data:/var/lib/postgresql/data
+    restart: always
+    networks:
+      - my_network
+
+  aggregate.db:
+    image: postgres:16
+    container_name: aggregate_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: AggregateDb
+    ports:
+      - "5465:5432"
+    volumes:
+      - db2_data:/var/lib/postgresql/data
+    restart: always
+    networks:
+      - my_network
+
+  duman.client:
+    image: duman.client
+    build:
+      context: .
+      dockerfile: Duman.Client/Dockerfile
+    depends_on:
+      - duman.db
+      - aggregate.db
+      - rabbitmq
+      - redis
+      - mongo
+    ports:
+      - "8090:8080"   
+      - "8091:8081"   
+    networks:
+      - my_network
+
+  eventaggregation.api:
+    image: eventaggregation.api
+    build:
+      context: .
+      dockerfile: EventAggregation.Api/Dockerfile
+    depends_on:
+      - duman.db
+      - aggregate.db
+      - rabbitmq
+      - redis
+      - mongo
+    ports:
+      - "8080:8080"   
+      - "8081:8081"   
+    networks:
+      - my_network
+
+  rewardscalculatorworker:
+    image: rewardscalculatorworker
+    build:
+      context: .
+      dockerfile: RewardsCalculatorWorker/Dockerfile
+    depends_on:
+      - duman.db
+      - aggregate.db
+      - rabbitmq
+      - redis
+      - mongo
+    networks:
+      - my_network
+
+volumes:
+  db1_data:
+  db2_data:
+  mongo_data:
+
+

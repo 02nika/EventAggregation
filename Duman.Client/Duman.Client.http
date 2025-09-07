@@ -1,0 +1,6 @@
+@Duman.Client_HostAddress = http://localhost:5264
+
+GET {{Duman.Client_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
